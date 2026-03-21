@@ -38,30 +38,29 @@ public abstract class ApiClient<TSelf> where TSelf : ApiClient<TSelf>
         => SendAsync(HttpMethod.Delete, uri, cancellationToken);
     
     protected Task<HttpResponseMessage> SendAsync(HttpMethod method, string uri, CancellationToken cancellationToken = default)
-        => SendAndLog(uri, BuildMessage(method, uri), cancellationToken);
+        => SendAndLog(BuildMessage(method, uri), cancellationToken);
 
     protected Task<HttpResponseMessage> SendAsync<T>(
         HttpMethod method, 
-        string uri, T payload, 
+        string uri, 
+        T payload, 
         JsonSerializerOptions? options = null, 
         CancellationToken cancellationToken = default)
-        => SendAndLog(uri, BuildMessage(method, uri, payload, options), cancellationToken);
+        => SendAndLog(BuildMessage(method, uri, payload, options), cancellationToken);
     
-    protected Task<HttpResponseMessage> SendAsync(
-        HttpRequestMessage message,
-        CancellationToken cancellationToken = default)
-        => SendAndLog(message.RequestUri?.ToString(), message, cancellationToken);
+    protected Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken cancellationToken = default) 
+        => SendAndLog(message, cancellationToken);
     
-    private async Task<HttpResponseMessage> SendAndLog(string? uri, HttpRequestMessage message, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAndLog(HttpRequestMessage message, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(uri);
+        ArgumentNullException.ThrowIfNull(message.RequestUri);
         var client = _httpClientFactory.CreateClient(ClientName);
         
-        _logger.LogInformation("Sending {ApiRequestMethod} request to {ApiRequestUri}", message.Method, uri); //todo: use logger extensions class and make eventIds configurable
+        _logger.LogInformation("Sending {ApiRequestMethod} request to {ApiRequestUri}", message.Method, message.RequestUri);
         var start = Stopwatch.GetTimestamp();
         var response = await client.SendAsync(message, cancellationToken);
         var elapsed = Stopwatch.GetElapsedTime(start);
-        _logger.LogInformation("Received {StatusCode} from {Method} {Uri} in {ElapsedMs}ms", response.StatusCode, message.Method, uri, elapsed.TotalMilliseconds);
+        _logger.LogInformation("Received {StatusCode} from {Method} {Uri} in {ElapsedMs}ms", response.StatusCode, message.Method, message.RequestUri, elapsed.TotalMilliseconds);
         
         return response;
     }
@@ -77,3 +76,4 @@ public abstract class ApiClient<TSelf> where TSelf : ApiClient<TSelf>
         };
     }
 }
+
